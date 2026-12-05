@@ -22,7 +22,11 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const foto = f => 'img/' + encodeURIComponent(f || 'logo-360.png');
   const visible = p => !p.mas18 || (sesion && sesion.cliente && sesion.cliente.mas18);
-  const maximo = p => (typeof p.stock === 'number' ? p.stock : 99);
+  const LIMITE_ULTIMAS = 5; /* desde cuántas unidades se muestra "¡Últimas N!" */
+  const quedan = p => (p.stock === '' || p.stock == null || isNaN(Number(p.stock))) ? null : Number(p.stock);
+  const maximo = p => (quedan(p) == null ? 99 : quedan(p));
+  const ultimas = n => (n != null && n > 0 && n <= LIMITE_ULTIMAS)
+    ? `<div style="margin-top:4px;font-size:12px;font-weight:800;color:var(--magenta)">¡Últimas ${n}!</div>` : '';
   const porId = id => productos.find(p => p.id === id);
 
   /* ---------- API ---------- */
@@ -83,6 +87,7 @@
       const enCarrito = g.items.reduce((s, i) => s + (carrito[i.id] || 0), 0);
       const sub = varios ? g.marca : [g.marca, g.items[0].pres].filter(Boolean).join(' · ');
       const unicos = new Set(g.items.map(i => i.precio)).size > 1;
+      const cant = disp.length && disp.every(i => quedan(i) != null) ? disp.reduce((s, i) => s + quedan(i), 0) : null;
       return `<article class="tarjeta${disp.length ? '' : ' agotado'}" data-g="${esc(g.clave)}">
         <img class="t-foto" src="${foto(g.foto)}" alt="${esc(g.nombre)}" loading="lazy" width="450" height="450">
         ${varios ? `<span class="etiqueta var">${g.items.length} opciones</span>` : ''}
@@ -91,6 +96,7 @@
         <div class="t-info">
           <div class="t-nombre">${esc(g.nombre)}</div>
           <div class="t-sub">${esc(sub)}</div>
+          ${ultimas(cant)}
           <div class="t-pie">
             <div class="t-precio">${unicos ? '<small>desde</small>' : ''}${plata(min)}</div>
             <button class="mas" data-add="${esc(g.clave)}" aria-label="Agregar ${esc(g.nombre)}">${IC.mas}</button>
@@ -143,7 +149,7 @@
       <div class="variantes">${g.items.map(p => `<div class="var${carrito[p.id] ? ' sel' : ''}">
         <div class="var-txt"><div class="var-nom">${esc([p.variante, p.pres].filter(Boolean).join(' · ') || p.nombre)}</div>
         <div class="var-pre">${plata(p.precio)}</div>
-        ${typeof p.stock === 'number' && p.disp ? `<div class="var-stock">${p.stock} disponibles</div>` : ''}</div>
+        ${p.disp ? ultimas(quedan(p)) : ''}</div>
         ${contador(p)}</div>`).join('')}</div>
       ${unidades() ? `<button class="btn" data-ir="carrito" style="margin-top:16px">Ver pedido · ${plata(total())}</button>` : ''}`, 'prod:' + clave);
     if (mantener) $('#hojaCuerpo').scrollTop = scroll;
@@ -189,7 +195,7 @@
 
   function verOk(r) {
     const wa = r.whatsapp || cfg.whatsapp;
-    const texto = encodeURIComponent(`Hola! Hice el pedido ${r.numero} en ${cfg.nombre || 'La Ferinha'}.`);
+    const texto = encodeURIComponent(`Hola! Hice el pedido ${r.numero} en ${cfg.nombre || 'La Feiriña'}.`);
     abrir(`<div class="ok"><div class="ok-ic">${IC.ok}</div>
       <h2 class="h-titulo" style="margin:0">¡Pedido recibido!</h2>
       <div class="ok-num">${esc(r.numero)}</div>
@@ -197,7 +203,9 @@
       <div class="info"><b>Total</b>${plata(r.total)}</div>
       ${cfg.retiro ? `<div class="info"><b>Retiro</b>${esc(cfg.retiro)}${cfg.horario ? '<br>' + esc(cfg.horario) : ''}</div>` : ''}
       ${wa ? `<a class="btn verde" href="https://wa.me/${wa}?text=${texto}" target="_blank" rel="noopener">${IC.wa} Escribinos por WhatsApp</a>` : ''}
+      ${tarjetaInstalar()}
       <button class="btn sec" data-cerrar>Seguir comprando</button>`, 'ok');
+    activarInstalar($('#hojaCuerpo'));
   }
 
   /* ---------- cuenta ---------- */
@@ -298,6 +306,62 @@
       else if (accion === 'misPedidos') res({ ok: true, pedidos: [] });
     }, 350));
   }
+
+  /* ---------- instalar como app en el celular ---------- */
+  let pedidoInstalar = null;
+  const ua = navigator.userAgent || '';
+  const esIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const esMovil = esIOS || /android/i.test(ua);
+  const instalada = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const nombreApp = () => cfg.nombre || 'La Feiriña';
+  const ICO_COMPARTIR = '<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>';
+  function textoInstalar() {
+    if (pedidoInstalar) return 'Tenela a un toque, como una app.';
+    if (esIOS) return `Tocá Compartir ${ICO_COMPARTIR} y después <b>Agregar a inicio</b>.`;
+    return 'Tocá el menú <b>⋮</b> y después <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.';
+  }
+  function tarjetaInstalar(cerrable) {
+    if (!esMovil || instalada()) return '';
+    return `<div class="lf-inst">
+      <img src="img/icon-192.png" alt="" width="44" height="44">
+      <div class="lf-inst-txt"><b>Instalá ${esc(nombreApp())} en tu celular</b><span>${textoInstalar()}</span></div>
+      ${pedidoInstalar ? '<button class="lf-inst-btn" data-instalar>Instalar</button>' : ''}
+      ${cerrable ? '<button class="lf-inst-x" data-inst-cerrar aria-label="Cerrar">×</button>' : ''}</div>`;
+  }
+  function activarInstalar(raiz) {
+    raiz.querySelectorAll('[data-instalar]').forEach(b => b.onclick = async () => {
+      if (!pedidoInstalar) return;
+      pedidoInstalar.prompt();
+      try { await pedidoInstalar.userChoice; } catch (e) {}
+      pedidoInstalar = null; pintarInstalar();
+    });
+    raiz.querySelectorAll('[data-inst-cerrar]').forEach(b => b.onclick = () => {
+      guardar('instCerrado', Date.now()); pintarInstalar();
+    });
+  }
+  function pintarInstalar() {
+    let caja = $('#lfInstalar');
+    if (!caja) { caja = document.createElement('div'); caja.id = 'lfInstalar'; $('main').prepend(caja); }
+    const cerrado = guardado('instCerrado');
+    const reciente = cerrado && Date.now() - cerrado < 7 * 864e5; /* si lo cierra, vuelve a aparecer a los 7 días */
+    caja.innerHTML = reciente ? '' : tarjetaInstalar(true);
+    activarInstalar(caja);
+  }
+  (function prepararInstalar() {
+    const st = document.createElement('style');
+    st.textContent = `.lf-inst{position:relative;display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 38px 12px 12px;background:#fff;border:1.5px solid var(--naranja);border-radius:var(--radio);box-shadow:var(--sombra)}
+      .hoja .lf-inst{margin:14px 0;padding-right:12px}
+      .lf-inst img{border-radius:12px;flex:none}
+      .lf-inst-txt{flex:1;font-size:13px;line-height:1.35;color:var(--gris)}
+      .lf-inst-txt b{color:var(--tinta)} .lf-inst-txt>b{display:block;font-size:14px;margin-bottom:2px}
+      .lf-inst-btn{flex:none;border:0;border-radius:12px;padding:10px 14px;background:var(--naranja);color:#fff;font-weight:800;font-size:14px}
+      .lf-inst-x{position:absolute;top:4px;right:6px;border:0;background:none;font-size:22px;line-height:1;color:var(--gris);padding:4px 6px}`;
+    document.head.appendChild(st);
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; pintarInstalar(); });
+    window.addEventListener('appinstalled', () => { pedidoInstalar = null; pintarInstalar(); });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    pintarInstalar();
+  })();
 
   iniciar();
 })();
