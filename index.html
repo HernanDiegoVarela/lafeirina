@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cut">
+<title>La Feiriña</title>
+<meta name="description" content="La Feiriña · Hacé tu pedido online y retiralo.">
+<meta name="theme-color" content="#F47B20">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta property="og:title" content="La Feiriña">
+<meta property="og:description" content="Hacé tu pedido online y retiralo.">
+<meta property="og:image" content="img/icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+
+<header class="top">
+  <img class="top-logo" src="img/logo-360.png" alt="La Feiriña" width="52" height="49">
+  <div class="buscar">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="buscar" type="search" placeholder="Buscar" autocomplete="off" aria-label="Buscar productos">
+  </div>
+  <button class="icono" id="btnCuenta" aria-label="Mi cuenta">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+    <span class="punto" id="puntoCuenta" hidden></span>
+  </button>
+</header>
+
+<nav class="cats" id="cats" aria-label="Categorías"></nav>
+
+<main>
+  <div class="aviso" id="aviso" hidden></div>
+  <section class="grilla" id="grilla" aria-live="polite"></section>
+  <p class="vacio" id="vacio" hidden>No encontramos productos.</p>
+</main>
+
+<button class="barra-carrito" id="barraCarrito" hidden>
+  <span class="bc-cant" id="bcCant">0</span>
+  <span class="bc-txt">Ver pedido</span>
+  <span class="bc-total" id="bcTotal">$ 0</span>
+</button>
+
+<!-- Hoja inferior genérica -->
+<div class="velo" id="velo" hidden></div>
+<section class="hoja" id="hoja" role="dialog" aria-modal="true" hidden>
+  <div class="hoja-agarre"></div>
+  <button class="hoja-cerrar" id="hojaCerrar" aria-label="Cerrar">
+    <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button>
+  <div class="hoja-cuerpo" id="hojaCuerpo"></div>
+</section>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="js/config.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
